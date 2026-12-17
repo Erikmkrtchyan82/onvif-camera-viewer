@@ -54,8 +54,8 @@ Requirements: JDK 17 and the Android SDK (platform 35, build-tools). Put the SDK
 
 ```powershell
 .\gradlew.bat testDebugUnitTest   # ONVIF client unit tests (digest vector, parsing, errors)
-.\gradlew.bat assembleDebug       # -> app/build/outputs/apk/debug/app-debug.apk
-adb install -r app\build\outputs\apk\debug\app-debug.apk
+.\gradlew.bat assembleDebug       # -> app/build/outputs/apk/debug/app-<abi>-debug.apk (one per ABI)
+adb install -r app\build\outputs\apk\debug\app-arm64-v8a-debug.apk   # most modern phones
 ```
 
 ## Still to verify on real hardware

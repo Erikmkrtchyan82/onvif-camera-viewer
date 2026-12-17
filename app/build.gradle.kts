@@ -34,6 +34,16 @@ android {
     buildFeatures {
         compose = true
     }
+    // libVLC bundles native libs per ABI; one APK per ABI keeps each install small.
+    // Modern phones: app-arm64-v8a-*.apk. Emulators: app-x86_64-*.apk.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = false
+        }
+    }
 }
 
 dependencies {
