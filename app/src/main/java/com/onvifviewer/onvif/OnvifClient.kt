@@ -1,6 +1,8 @@
 package com.onvifviewer.onvif
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
@@ -156,10 +158,14 @@ class OnvifClient(
             .post(envelope.toRequestBody(SOAP_MEDIA_TYPE))
             .build()
 
-        val (code, text) = try {
-            http.newCall(request).await().use { it.code to (it.body?.string().orEmpty()) }
-        } catch (e: IOException) {
-            throw mapNetworkError(e)
+        // Whole exchange on IO: the body is streamed from the socket by string(), which
+        // Android forbids on the main thread (callers use viewModelScope = Main).
+        val (code, text) = withContext(Dispatchers.IO) {
+            try {
+                http.newCall(request).await().use { it.code to (it.body?.string().orEmpty()) }
+            } catch (e: IOException) {
+                throw mapNetworkError(e)
+            }
         }
 
         if (text.contains(":Fault") || text.contains("<Fault")) throw parseFault(text, code)

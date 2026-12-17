@@ -23,7 +23,10 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.WifiFind
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -72,8 +75,9 @@ sealed interface CameraStatus {
 
 class CameraListViewModel(private val container: AppContainer) : ViewModel() {
 
-    val cameras: StateFlow<List<Camera>> = container.repository.cameras
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** null until the saved list has loaded, so "No cameras yet" doesn't flash on start. */
+    val cameras: StateFlow<List<Camera>?> = container.repository.cameras
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _status = MutableStateFlow<Map<String, CameraStatus>>(emptyMap())
     val status: StateFlow<Map<String, CameraStatus>> = _status.asStateFlow()
@@ -116,7 +120,12 @@ class CameraListViewModel(private val container: AppContainer) : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CameraListScreen(onAdd: () -> Unit, onEdit: (String) -> Unit, onOpen: (String) -> Unit) {
+fun CameraListScreen(
+    onAdd: () -> Unit,
+    onScan: () -> Unit,
+    onEdit: (String) -> Unit,
+    onOpen: (String) -> Unit,
+) {
     val vm = appViewModel { CameraListViewModel(it) }
     val cameras by vm.cameras.collectAsStateWithLifecycle()
     val status by vm.status.collectAsStateWithLifecycle()
@@ -127,6 +136,7 @@ fun CameraListScreen(onAdd: () -> Unit, onEdit: (String) -> Unit, onOpen: (Strin
             TopAppBar(
                 title = { Text("Cameras") },
                 actions = {
+                    IconButton(onClick = onScan) { Icon(Icons.Filled.WifiFind, "Find cameras on network") }
                     IconButton(onClick = vm::refresh) { Icon(Icons.Filled.Refresh, "Refresh status") }
                 },
             )
@@ -135,13 +145,25 @@ fun CameraListScreen(onAdd: () -> Unit, onEdit: (String) -> Unit, onOpen: (Strin
             FloatingActionButton(onClick = onAdd) { Icon(Icons.Filled.Add, "Add camera") }
         },
     ) { padding ->
+        val cameras = cameras ?: return@Scaffold
         if (cameras.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(padding).padding(32.dp), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.fillMaxSize().padding(padding).padding(32.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Text(
-                    "No cameras yet.\nTap + to add one by IP address.",
+                    "No cameras yet.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = onScan) {
+                    Icon(Icons.Filled.WifiFind, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Find cameras on my network")
+                }
+                TextButton(onClick = onAdd) { Text("Add by IP address") }
             }
         } else {
             LazyColumn(

@@ -5,6 +5,7 @@ import com.onvifviewer.data.Camera
 import com.onvifviewer.data.CameraRepository
 import com.onvifviewer.data.SecretStore
 import com.onvifviewer.onvif.OnvifClient
+import com.onvifviewer.onvif.SubnetScanner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,6 +28,7 @@ class AppContainer(val app: Application) {
 
     val secrets = SecretStore(app)
     val repository = CameraRepository(app, secrets)
+    val subnetScanner = SubnetScanner(baseHttp)
 
     /** Outlives screens; used for PTZ Stop so it's never cancelled by navigation. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

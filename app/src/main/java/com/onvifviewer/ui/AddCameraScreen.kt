@@ -57,7 +57,14 @@ sealed interface TestState {
     data class Failure(val message: String) : TestState
 }
 
-class EditCameraViewModel(private val container: AppContainer, private val cameraId: String?) : ViewModel() {
+/** Values from a network scan to pre-fill a new camera with. */
+data class CameraPrefill(val host: String? = null, val port: Int? = null, val name: String? = null)
+
+class EditCameraViewModel(
+    private val container: AppContainer,
+    private val cameraId: String?,
+    prefill: CameraPrefill = CameraPrefill(),
+) : ViewModel() {
     private val repo = container.repository
 
     var name by mutableStateOf("")
@@ -77,6 +84,9 @@ class EditCameraViewModel(private val container: AppContainer, private val camer
     private var testJob: Job? = null
 
     init {
+        prefill.host?.let { host = it }
+        prefill.port?.let { port = it.toString() }
+        prefill.name?.let { name = it }
         if (cameraId != null) viewModelScope.launch {
             repo.get(cameraId)?.let { c ->
                 existing = c
@@ -139,8 +149,8 @@ class EditCameraViewModel(private val container: AppContainer, private val camer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddCameraScreen(cameraId: String?, onDone: () -> Unit) {
-    val vm = appViewModel(key = "edit-$cameraId") { EditCameraViewModel(it, cameraId) }
+fun AddCameraScreen(cameraId: String?, onDone: () -> Unit, prefill: CameraPrefill = CameraPrefill()) {
+    val vm = appViewModel(key = "edit-$cameraId-${prefill.host}") { EditCameraViewModel(it, cameraId, prefill) }
     var showPassword by remember { mutableStateOf(false) }
 
     Scaffold(
