@@ -56,15 +56,34 @@ class VlcPlayerHolder(context: Context) {
 
     fun attach(layout: VLCVideoLayout) {
         if (released || attachedLayout === layout) return
-        if (attachedLayout != null) player.detachViews()
-        player.attachViews(layout, null, false, false)
+        if (attachedLayout != null && !viewsSuspended) player.detachViews()
         attachedLayout = layout
+        if (!viewsSuspended) player.attachViews(layout, null, false, false)
     }
 
     fun detach(layout: VLCVideoLayout) {
         if (released || attachedLayout !== layout) return
-        player.detachViews()
+        if (!viewsSuspended) player.detachViews()
         attachedLayout = null
+    }
+
+    /**
+     * Android destroys the video surface when the app goes to the background. libVLC must
+     * be detached then (onStop) and re-attached on return (onStart), or it keeps rendering
+     * into the dead surface and the picture stays black, even after reconnecting.
+     */
+    private var viewsSuspended = false
+
+    fun suspendViews() {
+        if (released || viewsSuspended) return
+        if (attachedLayout != null) player.detachViews()
+        viewsSuspended = true
+    }
+
+    fun resumeViews() {
+        if (released || !viewsSuspended) return
+        attachedLayout?.let { player.attachViews(it, null, false, false) }
+        viewsSuspended = false
     }
 
     fun play(url: String, rtspOverTcp: Boolean, networkCachingMs: Int = 500) {

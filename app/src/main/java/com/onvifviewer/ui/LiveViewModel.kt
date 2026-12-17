@@ -35,7 +35,6 @@ sealed interface PtzSupport {
 
 data class PtzUi(
     val support: PtzSupport = PtzSupport.Checking,
-    val speed: Float = 0.5f,
     val moving: Boolean = false,
     val status: PtzStatus? = null,
     val error: String? = null,
@@ -151,11 +150,13 @@ class LiveViewModel(private val container: AppContainer, private val cameraId: S
         connectJob?.cancel()
         if (_ptz.value.moving) ptzStop()
         player.stop()
+        player.suspendViews()
     }
 
     fun onForeground() {
         if (!inBackground) return
         inBackground = false
+        player.resumeViews()
         if (wantPlaying) connect()
     }
 
@@ -174,24 +175,22 @@ class LiveViewModel(private val container: AppContainer, private val cameraId: S
         }
     }
 
-    fun setPtzSpeed(speed: Float) = _ptz.update { it.copy(speed = speed.coerceIn(0.1f, 1f)) }
-
     /**
      * Button pressed: ContinuousMove, re-sent every [REPEAT_MS] so a long hold outlasts the
      * camera's own PT5S timeout, capped at [MAX_HOLD_MS] as a safety net.
      * Commands go through [ptzMutex] on the app scope so a Stop is never reordered
      * ahead of a Move and is never cancelled by leaving the screen.
      */
-    fun ptzStart(pan: Float, tilt: Float, zoom: Float) {
+    fun ptzStart(pan: Float, tilt: Float) {
         val c = client ?: return
         val token = ptzToken ?: return
-        val s = _ptz.value.speed
         _ptz.update { it.copy(moving = true, error = null) }
         moveJob?.cancel()
         moveJob = viewModelScope.launch {
             withTimeoutOrNull(MAX_HOLD_MS) {
                 while (true) {
-                    sendPtz { c.ptzContinuousMove(token, pan * s, tilt * s, zoom * s) }
+                    // The camera ignores the velocity magnitude (fixed motor speed); only the sign matters.
+                    sendPtz { c.ptzContinuousMove(token, pan * SPEED, tilt * SPEED, 0f) }
                     delay(REPEAT_MS)
                 }
             }
@@ -233,6 +232,7 @@ class LiveViewModel(private val container: AppContainer, private val cameraId: S
     }
 
     private companion object {
+        const val SPEED = 0.5f
         const val REPEAT_MS = 3_000L
         const val MAX_HOLD_MS = 30_000L
     }

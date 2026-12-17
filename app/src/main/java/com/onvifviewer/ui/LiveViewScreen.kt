@@ -36,7 +36,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -232,7 +231,7 @@ private fun PtzSection(ptz: PtzUi, vm: LiveViewModel) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Pan / tilt / zoom", style = MaterialTheme.typography.titleSmall)
+        Text("Pan / tilt", style = MaterialTheme.typography.titleSmall)
         when (val s = ptz.support) {
             PtzSupport.Checking -> Text("Checking PTZ support…", color = MaterialTheme.colorScheme.onSurfaceVariant)
             is PtzSupport.Unsupported -> Text(
@@ -242,21 +241,11 @@ private fun PtzSection(ptz: PtzUi, vm: LiveViewModel) {
             )
             PtzSupport.Supported -> {
                 PtzPad(enabled = true, moving = ptz.moving, onMove = vm::ptzStart, onStop = vm::ptzStop)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Speed", Modifier.width(56.dp))
-                    Slider(
-                        value = ptz.speed,
-                        onValueChange = vm::setPtzSpeed,
-                        valueRange = 0.1f..1f,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(String.format(Locale.US, "%.1f", ptz.speed), Modifier.width(36.dp))
-                }
                 ptz.status?.let { st ->
                     Text(
                         String.format(
-                            Locale.US, "Position  pan %.2f · tilt %.2f · zoom %.2f%s",
-                            st.pan ?: 0f, st.tilt ?: 0f, st.zoom ?: 0f,
+                            Locale.US, "Position  pan %.2f · tilt %.2f%s",
+                            st.pan ?: 0f, st.tilt ?: 0f,
                             if (st.isMoving) " · moving" else "",
                         ),
                         style = MaterialTheme.typography.bodySmall,
